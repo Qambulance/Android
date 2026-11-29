@@ -1,0 +1,40 @@
+# Gradle
+.gradle/
+**/build/
+
+# Kotlin
+.kotlin/
+
+# Android local configuration
+local.properties
+
+# Keep only the project-level spell-check dictionary in version control.
+.idea/*
+!.idea/dictionaries/
+.idea/dictionaries/*
+!.idea/dictionaries/*.xml
+*.iml
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Signing credentials
+*.jks
+*.keystore
+
+*.iml
+.gradle
+/local.properties
+/.idea/caches
+/.idea/libraries
+/.idea/modules.xml
+/.idea/workspace.xml
+/.idea/navEditor.xml
+/.idea/assetWizardSettings.xml
+.DS_Store
+/build
+/captures
+.externalNativeBuild
+.cxx
+local.properties
