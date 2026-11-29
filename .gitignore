@@ -5,6 +5,9 @@
 # Kotlin
 .kotlin/
 
+# Local agent notes
+.antigravity/
+
 # Android local configuration
 local.properties
 
