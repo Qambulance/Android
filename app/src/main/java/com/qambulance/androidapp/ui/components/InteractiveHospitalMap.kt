@@ -27,7 +27,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.LocalHospital
 import androidx.compose.material.icons.filled.MyLocation
 import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.Remove
@@ -506,8 +505,7 @@ fun InteractiveHospitalMap(
                                     .border(2.dp, colors.cardBackground, CircleShape),
                             contentAlignment = Alignment.Center,
                         ) {
-                            Icon(
-                                imageVector = Icons.Default.LocalHospital,
+                            HospitalBuildingIcon(
                                 contentDescription = AppStrings.hospitalMarkerNamed.format(hospital.name),
                                 tint = if (pinColor.luminance() > 0.5f) Color.Black else Color.White,
                                 modifier = Modifier.size((20f * markerScale).dp),

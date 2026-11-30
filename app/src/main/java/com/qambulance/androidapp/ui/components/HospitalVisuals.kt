@@ -27,7 +27,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Directions
-import androidx.compose.material.icons.filled.LocalHospital
 import androidx.compose.material.icons.filled.NearMe
 import androidx.compose.material.icons.filled.Phone
 import androidx.compose.material3.Button
@@ -101,8 +100,7 @@ fun HospitalVisualCard(
                                 .background(themeColors.accent.copy(alpha = 0.15f), CircleShape),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Icon(
-                            imageVector = Icons.Default.LocalHospital,
+                        HospitalBuildingIcon(
                             contentDescription = AppStrings.hospitalIcon,
                             tint = themeColors.accent,
                             modifier = Modifier.size(if (isDetailed) 28.dp else 22.dp),
@@ -362,8 +360,7 @@ fun HospitalListVisual(
                         contentAlignment = Alignment.Center,
                     ) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Icon(
-                                imageVector = Icons.Default.LocalHospital,
+                            HospitalBuildingIcon(
                                 contentDescription = AppStrings.hospitalIcon,
                                 tint = themeColors.textSecondary.copy(alpha = 0.5f),
                                 modifier = Modifier.size(56.dp),

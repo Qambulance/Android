@@ -29,7 +29,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CloseFullscreen
 import androidx.compose.material.icons.filled.Emergency
-import androidx.compose.material.icons.filled.LocalHospital
 import androidx.compose.material.icons.filled.OpenInFull
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
@@ -63,6 +62,7 @@ import com.qambulance.androidapp.data.model.LocationCoordinates
 import com.qambulance.androidapp.maps.MapPreferencesStore
 import com.qambulance.androidapp.maps.PlaceSearchResult
 import com.qambulance.androidapp.ui.components.AmbulanceCallButton
+import com.qambulance.androidapp.ui.components.HospitalBuildingIcon
 import com.qambulance.androidapp.ui.components.HospitalDetailVisual
 import com.qambulance.androidapp.ui.components.HospitalListVisual
 import com.qambulance.androidapp.ui.components.InteractiveHospitalMap
@@ -175,8 +175,7 @@ fun MainScreen(
                                                 onClick = { viewModel.setHospitalListVisible(true) },
                                                 modifier = Modifier.testTag("open_hospitals_button"),
                                             ) {
-                                                Icon(
-                                                    imageVector = Icons.Default.LocalHospital,
+                                                HospitalBuildingIcon(
                                                     contentDescription = AppStrings.openHospitals,
                                                     tint = themeColors.accent,
                                                     modifier = Modifier.size(18.dp),
