@@ -5,7 +5,11 @@ plugins {
 }
 
 val releaseKeystoreFile =
-    providers.environmentVariable("KEYSTORE_FILE").orNull?.takeIf(String::isNotBlank)?.let(::file)
+    providers
+        .environmentVariable("KEYSTORE_FILE")
+        .orNull
+        ?.takeIf(String::isNotBlank)
+        ?.let(::file)
 val releaseKeystorePassword = providers.environmentVariable("KEYSTORE_PASSWORD").orNull?.takeIf(String::isNotBlank)
 val releaseKeyAlias = providers.environmentVariable("KEYSTORE_ALIAS").orNull?.takeIf(String::isNotBlank)
 val releaseKeyPassword =
