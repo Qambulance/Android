@@ -4,6 +4,18 @@ plugins {
     alias(libs.plugins.ktlint)
 }
 
+val releaseKeystoreFile =
+    providers.environmentVariable("KEYSTORE_FILE").orNull?.takeIf(String::isNotBlank)?.let(::file)
+val releaseKeystorePassword = providers.environmentVariable("KEYSTORE_PASSWORD").orNull?.takeIf(String::isNotBlank)
+val releaseKeyAlias = providers.environmentVariable("KEYSTORE_ALIAS").orNull?.takeIf(String::isNotBlank)
+val releaseKeyPassword =
+    providers.environmentVariable("KEYSTORE_CREDENTIAL_PASSWORD").orNull?.takeIf(String::isNotBlank)
+val hasReleaseSigningCredentials =
+    releaseKeystoreFile != null &&
+        releaseKeystorePassword != null &&
+        releaseKeyAlias != null &&
+        releaseKeyPassword != null
+
 android {
     namespace = "com.qambulance.androidapp"
     compileSdk {
@@ -23,11 +35,24 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    signingConfigs {
+        if (hasReleaseSigningCredentials) {
+            create("release") {
+                storeFile = checkNotNull(releaseKeystoreFile)
+                storePassword = checkNotNull(releaseKeystorePassword)
+                keyAlias = checkNotNull(releaseKeyAlias)
+                keyPassword = checkNotNull(releaseKeyPassword)
+            }
+        }
+    }
+
     buildTypes {
         release {
+            if (hasReleaseSigningCredentials) {
+                signingConfig = signingConfigs.getByName("release")
+            }
             optimization {
-                enable = true
-                packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")
+                enable = false
             }
         }
     }
