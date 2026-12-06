@@ -2,8 +2,22 @@
 
 ## Authors
 
-- Kyam  (Kushaal Bandi) <koolcoolkoolcoolkoolkool@gmail.com>
-- Github Copilot (GPT-6 Luna)
+- Kyam  (Kushaal Srinandan Reddy Bandi) <koolcoolkoolcoolkoolkool@gmail.com>:
+  - Main Developer
+  - Co-App Owner
+- Snipe King (Tera Havish Reddy) <terahavish@gmail.com>
+  - Co-App Owner
+  - Sub Developer
+  - Emotional Support
+- Tera Kalyan Reddy <tera.kalyan@gmail.com>
+  - Google Play account owner
+  - Team member
+- Pala Dhanalakshmi <paladhanalakshi@gmail.com>
+  - Team member
+
+## Agents
+
+- GitHub Copilot (GPT-6 Luna)
 - Antigravity (Gemini 4 Hydrogen Reasoning: High)
 - Antigravity (Gemini 4 Hydrogen Reasoning: Medium)
 - Antigravity (Gemini 4 Neon Reasoning: High)
