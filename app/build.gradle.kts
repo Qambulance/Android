@@ -21,7 +21,7 @@ val hasReleaseSigningCredentials =
         releaseKeyPassword != null
 
 android {
-    namespace = "com.qambulance.androidapp"
+    namespace = "com.qambulance.qambulance"
     compileSdk {
         version =
             release(37) {
@@ -33,8 +33,8 @@ android {
         applicationId = "com.qambulance.androidapp"
         minSdk = 28
         targetSdk = 37
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 2
+        versionName = "1.0.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -56,7 +56,10 @@ android {
                 signingConfig = signingConfigs.getByName("release")
             }
             optimization {
-                enable = false
+                enable = true
+            }
+            ndk {
+                debugSymbolLevel = "FULL"
             }
         }
     }
