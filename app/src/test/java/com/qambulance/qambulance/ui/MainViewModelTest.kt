@@ -141,7 +141,7 @@ class MainViewModelTest {
             val state = viewModel.uiState.value
             assertFalse(state.isRequestingHospitals)
             assertTrue(state.hospitals.isEmpty())
-            assertTrue(state.errorMessage?.contains("Failed to contact Overpass API") == true)
+            assertEquals("Failed to fetch hospitals", state.errorMessage)
         }
 
     @Test

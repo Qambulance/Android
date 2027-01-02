@@ -2,11 +2,13 @@ package com.qambulance.qambulance.data
 
 import com.qambulance.qambulance.data.model.LocationCoordinates
 import com.qambulance.qambulance.data.repository.HospitalRepository
+import com.qambulance.qambulance.data.repository.HttpStatusException
 import com.qambulance.qambulance.data.repository.ServerApiException
 import kotlinx.coroutines.runBlocking
 import okhttp3.OkHttpClient
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
+import okhttp3.mockwebserver.SocketPolicy
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -168,15 +170,18 @@ class HospitalRepositoryTest {
                 }
                 """.trimIndent()
 
-            mockWebServer.enqueue(
-                MockResponse()
-                    .setResponseCode(500)
-                    .setHeader("Content-Type", "application/json")
-                    .setBody(failureJson),
-            )
+            repeat(16) {
+                mockWebServer.enqueue(
+                    MockResponse()
+                        .setResponseCode(200)
+                        .setHeader("Content-Type", "application/json")
+                        .setBody(failureJson),
+                )
+            }
 
             val result = repository.getNearbyHospitals(LocationCoordinates(52.5200, 13.4050))
             assertTrue(result.isFailure)
+            assertEquals(16, mockWebServer.requestCount)
 
             val exception = result.exceptionOrNull()
             assertTrue(exception is ServerApiException)
@@ -184,6 +189,78 @@ class HospitalRepositoryTest {
             assertEquals("Failed to contact Overpass API", serverException.message)
             assertFalse(serverException.response.ok)
             assertTrue(serverException.response.hospitals.isEmpty())
+        }
+
+    @Test
+    fun getNearbyHospitals_retriesTransientHttpFailureAndSucceeds() =
+        runBlocking {
+            val successJson = """{"ok":true,"msg":"ok","hospitals":[]}"""
+            mockWebServer.enqueue(MockResponse().setResponseCode(503))
+            mockWebServer.enqueue(
+                MockResponse()
+                    .setResponseCode(200)
+                    .setHeader("Content-Type", "application/json")
+                    .setBody(successJson),
+            )
+
+            val result = repository.getNearbyHospitals(LocationCoordinates(52.5200, 13.4050))
+
+            assertTrue(result.isSuccess)
+            assertEquals(2, mockWebServer.requestCount)
+        }
+
+    @Test
+    fun getNearbyHospitals_retriesTimeoutAndSucceeds() =
+        runBlocking {
+            mockWebServer.enqueue(MockResponse().setSocketPolicy(SocketPolicy.NO_RESPONSE))
+            mockWebServer.enqueue(
+                MockResponse()
+                    .setResponseCode(200)
+                    .setHeader("Content-Type", "application/json")
+                    .setBody("""{"ok":true,"msg":"ok","hospitals":[]}"""),
+            )
+            repository =
+                HospitalRepository(
+                    client = OkHttpClient.Builder().readTimeout(100, TimeUnit.MILLISECONDS).build(),
+                    baseUrl = mockWebServer.url("/").toString().removeSuffix("/"),
+                )
+
+            val result = repository.getNearbyHospitals(LocationCoordinates(52.5200, 13.4050))
+
+            assertTrue(result.isSuccess)
+            assertEquals(2, mockWebServer.requestCount)
+        }
+
+    @Test
+    fun getNearbyHospitals_doesNotRetryForbiddenResponse() =
+        runBlocking {
+            mockWebServer.enqueue(MockResponse().setResponseCode(403).setBody("Forbidden"))
+            mockWebServer.enqueue(MockResponse().setResponseCode(200).setBody("""{"ok":true,"hospitals":[]}"""))
+
+            val result = repository.getNearbyHospitals(LocationCoordinates(52.5200, 13.4050))
+
+            assertTrue(result.isFailure)
+            assertTrue(result.exceptionOrNull() is HttpStatusException)
+            assertEquals(403, (result.exceptionOrNull() as HttpStatusException).statusCode)
+            assertEquals(1, mockWebServer.requestCount)
+        }
+
+    @Test
+    fun getNearbyHospitals_doesNotRetryForbiddenErrorReportedByApi() =
+        runBlocking {
+            mockWebServer.enqueue(
+                MockResponse()
+                    .setResponseCode(200)
+                    .setHeader("Content-Type", "application/json")
+                    .setBody("""{"ok":false,"hospitals":[],"msg":"Overpass returned 403 Forbidden"}"""),
+            )
+            mockWebServer.enqueue(MockResponse().setResponseCode(200).setBody("""{"ok":true,"hospitals":[]}"""))
+
+            val result = repository.getNearbyHospitals(LocationCoordinates(52.5200, 13.4050))
+
+            assertTrue(result.isFailure)
+            assertTrue(result.exceptionOrNull() is ServerApiException)
+            assertEquals(1, mockWebServer.requestCount)
         }
 
     @Test
@@ -207,6 +284,8 @@ class HospitalRepositoryTest {
 
             val result = repository.getNearbyHospitals(LocationCoordinates(52.5200, 13.4050))
             assertTrue(result.isFailure)
-            assertTrue(result.exceptionOrNull()?.message?.contains("Invalid method GET, use POST") == true)
+            assertTrue(result.exceptionOrNull() is HttpStatusException)
+            assertEquals(405, (result.exceptionOrNull() as HttpStatusException).statusCode)
+            assertEquals(1, mockWebServer.requestCount)
         }
 }

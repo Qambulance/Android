@@ -408,10 +408,7 @@ class MainViewModel(
                         it.copy(
                             isRequestingHospitals = false,
                             hospitals = emptyList(),
-                            errorMessage =
-                                AppStrings.apiRequestFailed.format(
-                                    error.message ?: AppStrings.unknownRequestError,
-                                ),
+                            errorMessage = AppStrings.apiRequestFailed,
                             statusMessage = null,
                         )
                     }

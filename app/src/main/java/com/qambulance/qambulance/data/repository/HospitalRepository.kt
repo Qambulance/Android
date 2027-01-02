@@ -5,12 +5,16 @@ import com.qambulance.qambulance.data.model.Hospital
 import com.qambulance.qambulance.data.model.LocationCoordinates
 import com.qambulance.qambulance.data.model.QuickResponse
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONObject
+import timber.log.Timber
 import java.io.IOException
 import java.util.concurrent.TimeUnit
 
@@ -25,6 +29,12 @@ class HospitalRepository(
     companion object {
         const val DEFAULT_BASE_URL = "https://qambulance-backend.de.deplexo.com"
         private val JSON_MEDIA_TYPE = "application/json; charset=utf-8".toMediaType()
+        private const val INITIAL_ATTEMPTS = 6
+        private const val TOTAL_ATTEMPTS = 16
+        private const val RETRY_DELAY_MILLIS = 3_000L
+        private val CLIENT_ERROR_CODE_REGEX = Regex("""\b4\d{2}\b""")
+        private val TERMINAL_API_ERROR_REGEX =
+            Regex("""\b(forbidden|unauthorized|method not allowed|invalid method|bad request|not found)\b""", RegexOption.IGNORE_CASE)
 
         fun defaultOkHttpClient(): OkHttpClient =
             OkHttpClient
@@ -178,31 +188,85 @@ class HospitalRepository(
                     .post(jsonPayload.toRequestBody(JSON_MEDIA_TYPE))
                     .build()
 
-            try {
-                client.newCall(request).execute().use { response ->
-                    val responseBody = response.body.string()
-                    if (responseBody.isEmpty()) {
-                        return@withContext Result.failure(IOException(AppStrings.emptyServerResponse.format(response.code)))
-                    }
+            var lastFailure: IOException? = null
+            for (attempt in 1..TOTAL_ATTEMPTS) {
+                currentCoroutineContext().ensureActive()
+                val result = executeRequest(request)
+                val failure = result.exceptionOrNull() as? IOException ?: return@withContext result
 
-                    try {
-                        val quickResponse = parseQuickResponse(responseBody)
-                        if (quickResponse.ok) {
-                            Result.success(quickResponse)
-                        } else {
-                            Result.failure(
-                                ServerApiException(quickResponse.msg.ifEmpty { AppStrings.serverReturnedFailure }, quickResponse),
-                            )
-                        }
-                    } catch (e: Exception) {
-                        Result.failure(IOException(AppStrings.responseParseFailed.format(e.message), e))
-                    }
+                if (!shouldRetry(failure)) {
+                    Timber.tag("HospitalRepository").w(
+                        failure,
+                        "Hospital request stopped at attempt %d/%d after a non-retryable failure",
+                        attempt,
+                        TOTAL_ATTEMPTS,
+                    )
+                    return@withContext Result.failure(failure)
                 }
-            } catch (e: Exception) {
-                Result.failure(e)
+
+                lastFailure = failure
+                if (attempt == TOTAL_ATTEMPTS) {
+                    Timber.tag("HospitalRepository").w(failure, "Hospital request failed after %d attempts", TOTAL_ATTEMPTS)
+                    return@withContext Result.failure(failure)
+                }
+
+                Timber.tag("HospitalRepository").i(
+                    "Hospital request attempt %d/%d failed (%s); retrying",
+                    attempt,
+                    TOTAL_ATTEMPTS,
+                    failure.message ?: failure.javaClass.simpleName,
+                )
+                if (attempt == INITIAL_ATTEMPTS) {
+                    Timber.tag("HospitalRepository").i("Waiting %d ms before the final retry phase", RETRY_DELAY_MILLIS)
+                    delay(RETRY_DELAY_MILLIS)
+                }
             }
+            Result.failure(lastFailure ?: IOException(AppStrings.serverReturnedFailure))
         }
+
+    private fun executeRequest(request: Request): Result<QuickResponse> =
+        try {
+            client.newCall(request).execute().use { response ->
+                if (!response.isSuccessful) {
+                    return Result.failure(HttpStatusException(response.code, response.message.ifBlank { "HTTP ${response.code}" }))
+                }
+
+                val responseBody = response.body.string()
+                if (responseBody.isEmpty()) {
+                    return Result.failure(IOException(AppStrings.emptyServerResponse.format(response.code)))
+                }
+
+                val quickResponse = parseQuickResponse(responseBody)
+                if (quickResponse.ok) {
+                    Result.success(quickResponse)
+                } else {
+                    Result.failure(
+                        ServerApiException(quickResponse.msg.ifEmpty { AppStrings.serverReturnedFailure }, quickResponse),
+                    )
+                }
+            }
+        } catch (e: IOException) {
+            Result.failure(e)
+        }
+
+    private fun shouldRetry(failure: IOException): Boolean =
+        when (failure) {
+            is HttpStatusException -> failure.statusCode == 408 || failure.statusCode in 500..599
+            is ServerApiException -> !isTerminalApiFailure(failure.message.orEmpty())
+            else -> true
+        }
+
+    private fun isTerminalApiFailure(message: String): Boolean =
+        CLIENT_ERROR_CODE_REGEX
+            .findAll(message)
+            .any { it.value != "408" } ||
+            TERMINAL_API_ERROR_REGEX.containsMatchIn(message)
 }
+
+class HttpStatusException(
+    val statusCode: Int,
+    message: String,
+) : IOException(message)
 
 class ServerApiException(
     message: String,
