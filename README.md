@@ -20,7 +20,7 @@ Hospital search uses the Qambulance backend. Place search uses Photon and OpenSt
 - OkHttp and Kotlin Coroutines for network requests
 - Gradle Kotlin DSL and the version catalog in `gradle/libs.versions.toml`
 
-The Android application ID is `com.qambulance.androidapp`. The app supports Android 9 (API 28) and later; it compiles against Android API 37.
+The Android application ID is `com.qambulance.qambulance`. The app supports Android 9 (API 28) and later; it compiles against Android API 37.
 
 ## Build and test
 
@@ -37,10 +37,10 @@ On Windows, run the same tasks with `gradlew.bat`. Install the Android SDK platf
 
 ## Project layout
 
-- `app/src/main/java/com/qambulance/androidapp/ui` — Compose screens, UI state, and reusable components.
-- `app/src/main/java/com/qambulance/androidapp/ui/theme` — theme definitions and color palettes.
-- `app/src/main/java/com/qambulance/androidapp/data` — hospital models and backend repository.
-- `app/src/main/java/com/qambulance/androidapp/location` — device location and location preferences.
-- `app/src/main/java/com/qambulance/androidapp/maps` — map preferences and place search.
+- `app/src/main/java/com/qambulance/qambulance/ui` — Compose screens, UI state, and reusable components.
+- `app/src/main/java/com/qambulance/qambulance/ui/theme` — theme definitions and color palettes.
+- `app/src/main/java/com/qambulance/qambulance/data` — hospital models and backend repository.
+- `app/src/main/java/com/qambulance/qambulance/location` — device location and location preferences.
+- `app/src/main/java/com/qambulance/qambulance/maps` — map preferences and place search.
 - `app/src/main/assets/credits.md` — credits content and third-party attributions.
 - `app/src/test` — unit tests for repositories, UI state, themes, and Markdown rendering.
